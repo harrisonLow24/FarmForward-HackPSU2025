@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { PlotSetupDialog } from '@/components/PlotSetupDialog';
-import { CropRecommendations } from '@/components/CropRecommendations';
+import { MLCropRecommendations } from '@/components/MLCropRecommendations';
 import { PlotsList } from '@/components/PlotsList';
 import { PlotDetails } from '@/components/PlotDetails';
 import { SmartInsights } from '@/components/SmartInsights';
@@ -16,7 +16,6 @@ import { plotsService } from '@/lib/plotsService';
 import { 
   mockCrops, 
   mockWeatherData, 
-  mockCropRecommendations,
   mockAlerts,
   fertilizationSchedule,
   soilMoistureData,
@@ -245,7 +244,7 @@ const Index = () => {
           </TabsContent>
 
           <TabsContent value="plots" className="space-y-6">
-            <CropRecommendations recommendations={mockCropRecommendations} />
+            {selectedPlot ? <MLCropRecommendations plot={selectedPlot} /> : <p className="text-muted-foreground">Create a farm plot to see ML crop recommendations.</p>}
           </TabsContent>
 
           <TabsContent value="insights" className="space-y-6">
