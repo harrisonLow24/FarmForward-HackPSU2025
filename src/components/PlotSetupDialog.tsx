@@ -59,6 +59,11 @@ export function PlotSetupDialog({ open, onOpenChange, onSubmit }: PlotSetupDialo
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.temperature === '') {
+      toast.error('Fetch weather data for your ZIP code before creating the plot.');
+      return;
+    }
+
     const newPlot: Omit<Plot, 'id'> = {
       name: formData.name,
       size: parseFloat(formData.size),
@@ -206,7 +211,7 @@ export function PlotSetupDialog({ open, onOpenChange, onSubmit }: PlotSetupDialo
                     className="bg-muted"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">Auto-filled based on location</p>
+                  <p className="text-xs text-muted-foreground">Use Fetch Data to fill in the required temperature.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="humidity" className="flex items-center gap-2">
