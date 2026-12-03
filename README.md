@@ -92,7 +92,7 @@ With the current artifacts, health reports `ok = True`, `RandomForestClassifier`
 
 ### Test the root React app with a disposable account and plot
 
-**One-time setup.** Use Node.js 22 and Java 21. From your fork checkout, create a separate local copy for the browser test. The root app normally connects to the configured Firebase project. The commands below configure the test copy to use local Auth and Firestore emulators. Keep these settings local.
+**One-time setup:** Use Node.js 22 and Java 21. From your fork checkout, create a separate local copy for the browser test. The root app normally connects to the configured Firebase project. The commands below configure the test copy to use local Auth and Firestore emulators. Keep these settings local.
 
 ```powershell
 git worktree add --detach ../FarmForward-browser-test HEAD
@@ -117,7 +117,7 @@ export { app, auth, db, storage, analytics };
 '@ | Set-Content src/lib/firebase.ts
 ```
 
-**Each run.** Keep Flask running. In the browser-test folder, start the emulators with `npx --yes firebase-tools emulators:start --only "auth,firestore" --project demo-farmforward --config firebase.test.json`. Wait for **All emulators ready**. In a second terminal in that same folder, run `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. For a newer revision, create a fresh test copy from the revision you want to test.
+**Each run:** Keep Flask running. In the browser-test folder, start the emulators with `npx --yes firebase-tools emulators:start --only "auth,firestore" --project demo-farmforward --config firebase.test.json`. Wait for **All emulators ready**. In a second terminal in that same folder, run `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. For a newer revision, create a fresh test copy from the revision you want to test.
 
 1. Open [the local login page](http://127.0.0.1:5173/auth). Confirm the **Running in emulator mode** banner before entering anything. Sign up with a disposable account, sign out, then sign back in. The dashboard should show **New Plot**.
 2. Choose **New Plot**. Enter a name, acreage, sunlight hours and a ZIP code. Click **Fetch Data** and wait for the location and temperature to appear. Enter soil pH and rainfall, then click **Create Plot**. The ZIP lookup needs weather-service access. If it fails, the weather-dependent walkthrough is blocked; the direct API check above still works.
