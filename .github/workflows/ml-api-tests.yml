@@ -1,0 +1,48 @@
+name: FarmForward ML API Tests
+
+on:
+  push:
+    branches: [main, feature/real-ml-inference-api]
+  pull_request:
+    branches: [main]
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install model API and test dependencies
+        run: python -m pip install -r python-ML/requirements-dev.txt
+      - name: Run Flask API and inference tests
+        run: python -m pytest -q python-ML/tests
+      - name: Verify actual saved model files
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, 'python-ML')
+          from model_service import predict_crops
+          result = predict_crops({'temperature': 24, 'humidity': 73, 'ph': 6.4, 'rainfall': 140})
+          assert len(result) == 5, result
+          print('Actual trained-model top prediction:', result[0])
+          PY
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        directory: ['.', 'webapp']
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
