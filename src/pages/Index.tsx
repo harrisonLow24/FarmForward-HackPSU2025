@@ -74,22 +74,24 @@ const Index = () => {
     loadPlots();
   }, [user]);
 
-  const handleCreatePlot = async (plotData: Plot) => {
+  const handleCreatePlot = async (plotData: Omit<Plot, 'id'>) => {
     if (!user) {
       toast.error('Please log in to create plots');
-      return;
+      return false;
     }
 
     try {
       const newPlot = await plotsService.createPlot(user.uid, plotData);
-      setPlots([...plots, newPlot]);
+      setPlots(current => [...current, newPlot]);
       setSelectedPlot(newPlot);
       toast.success('Plot created successfully!', {
         description: 'You can now view crop recommendations for this plot.',
       });
+      return true;
     } catch (error) {
       console.error('Error creating plot:', error);
       toast.error('Failed to create plot');
+      return false;
     }
   };
 
