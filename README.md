@@ -63,6 +63,68 @@ Rice, Maize, Wheat, Cotton, Sugarcane, Coffee, Coconut, Jute
 - **Training Data**: Crop recommendation dataset with 2200+ samples
 - **Accuracy**: 95%+ on test data
 
+## How to test FarmForward
+
+### After a push
+
+Open your pull request on GitHub and select **Checks**. The **FarmForward ML API Tests** workflow runs the Python tests, calls the saved model, and builds both React apps. Run the browser walkthrough below when changing login, plots, recommendations, or how the frontend calls the API.
+
+### Run the API tests on Windows
+
+From the repository root in PowerShell, use Python 3.11. Run the first two commands once per checkout and again when dependencies change.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r python-ML/requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q python-ML/tests
+.\.venv\Scripts\python.exe python-ML/api.py
+```
+
+Leave Flask running. In another PowerShell window, check the two endpoints.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:5001/api/health
+$result = Invoke-RestMethod http://127.0.0.1:5001/api/predict -Method Post -ContentType 'application/json' -Body '{"temperature":24,"humidity":73,"ph":6.4,"rainfall":140}'
+$result.predictions | Format-Table crop, confidence
+```
+
+With the current artifacts, health reports `ok = True`, `RandomForestClassifier`, and 22 classes. The example prediction ranks jute first at 0.84. If you retrain the model, compare against the updated artifacts. See the [ML setup guide](FARMFORWARD_ML_SETUP.md) for API configuration.
+
+### Test the root React app with a disposable account and plot
+
+**One-time setup.** Use Node.js 22 and Java 21. From your fork checkout, create a separate local copy for the browser test. The root app normally connects to the configured Firebase project. The commands below configure the test copy to use local Auth and Firestore emulators. Keep these settings local.
+
+```powershell
+git worktree add --detach ../FarmForward-browser-test HEAD
+cd ../FarmForward-browser-test
+npm ci
+@'
+{"emulators":{"auth":{"host":"127.0.0.1","port":9099},"firestore":{"host":"127.0.0.1","port":8080},"ui":{"enabled":false}}}
+'@ | Set-Content firebase.test.json
+@'
+import { initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { getStorage } from "firebase/storage";
+const app = initializeApp({ projectId: "demo-farmforward", apiKey: "fake-api-key", storageBucket: "demo-farmforward.appspot.com" });
+const auth = getAuth(app);
+connectAuthEmulator(auth, "http://127.0.0.1:9099");
+const db = getFirestore(app);
+connectFirestoreEmulator(db, "127.0.0.1", 8080);
+const storage = getStorage(app);
+const analytics = undefined;
+export { app, auth, db, storage, analytics };
+'@ | Set-Content src/lib/firebase.ts
+```
+
+**Each run.** Keep Flask running. In the browser-test folder, start the emulators with `npx --yes firebase-tools emulators:start --only "auth,firestore" --project demo-farmforward --config firebase.test.json`. Wait for **All emulators ready**. In a second terminal in that same folder, run `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. For a newer revision, create a fresh test copy from the revision you want to test.
+
+1. Open [the local login page](http://127.0.0.1:5173/auth). Confirm the **Running in emulator mode** banner before entering anything. Sign up with a disposable account, sign out, then sign back in. The dashboard should show **New Plot**.
+2. Choose **New Plot**. Enter a name, acreage, sunlight hours and a ZIP code. Click **Fetch Data** and wait for the location and temperature to appear. Enter soil pH and rainfall, then click **Create Plot**. The ZIP lookup needs weather-service access. If it fails, the weather-dependent walkthrough is blocked; the direct API check above still works.
+3. Open browser developer tools, select **Network**, filter for `predict`, then open the plot. Inspect the **POST /api/predict** request. It should return HTTP 200. Compare the four request values with the plot and the response’s crop names and probabilities with the recommendation cards. The UI rounds confidence to a whole percent.
+4. Click **Refresh** beside **ML Crop Recommendations**. Confirm a second POST succeeds. Click **Select This Crop**, reload the page, and reopen the plot. The crop should still say **Currently Selected**.
+5. Stop each service with Ctrl+C. With this configuration, stopping the emulators discards the disposable accounts and plots.
+
 ## Getting Started
 
 ### Prerequisites
